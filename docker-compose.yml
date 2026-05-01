@@ -1,0 +1,65 @@
+version: "3.8"
+
+# HOW TO ACCESS YOUR SERVICES (no labels ever needed):
+#
+#   alice.127.0.0.1.nip.io          → Alice's VS Code IDE
+#   bob.127.0.0.1.nip.io            → Bob's VS Code IDE
+#   3000.alice.127.0.0.1.nip.io     → any service Alice mapped to port 3000
+#   5432.alice.127.0.0.1.nip.io     → postgres on port 5432
+#   8080.alice.127.0.0.1.nip.io     → anything on 8080
+#
+# Developer just writes a normal docker-compose with: ports: ["3000:3000"]
+
+services:
+    nginx-proxy:
+        image: nginx:alpine
+        container_name: nginx-proxy
+        volumes:
+            - ./nginx-proxy/nginx.conf:/etc/nginx/nginx.conf:ro
+        ports:
+            - "80:80"
+        networks:
+            - coder-net
+        restart: unless-stopped
+
+    alice:
+        build:
+            context: .
+            dockerfile: workspace.Dockerfile
+        container_name: workspace-alice
+        user: root
+        environment:
+            - PASSWORD=alice123
+            - DOCKER_HOST=unix:///var/run/docker.sock
+            - HOME=/home/coder
+        volumes:
+            - /var/run/docker.sock:/var/run/docker.sock
+            - alice-home:/home/coder
+        networks:
+            - coder-net
+        restart: unless-stopped
+
+    bob:
+        build:
+            context: .
+            dockerfile: workspace.Dockerfile
+        container_name: workspace-bob
+        user: root
+        environment:
+            - PASSWORD=bob123
+            - DOCKER_HOST=unix:///var/run/docker.sock
+            - HOME=/home/coder
+        volumes:
+            - /var/run/docker.sock:/var/run/docker.sock
+            - bob-home:/home/coder
+        networks:
+            - coder-net
+        restart: unless-stopped
+
+volumes:
+    alice-home:
+    bob-home:
+
+networks:
+    coder-net:
+        driver: bridge
